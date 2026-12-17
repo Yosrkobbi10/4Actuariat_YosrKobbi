@@ -1,0 +1,58 @@
+pipeline {
+    agent any
+    tools {
+        jdk 'JAVA_HOME'
+        maven 'M2_HOME'
+    }
+    environment {
+        // A MODIFIER : compte DockerHub, nom et classe, en minuscules
+        DOCKER_USER    = 'votre-user'
+        APP_NAME       = 'nomprenom-classe-gestionprojets'
+        BACKEND_IMAGE  = "${DOCKER_USER}/${APP_NAME}:${BUILD_NUMBER}"
+        FRONTEND_IMAGE = "${DOCKER_USER}/${APP_NAME}-frontend:${BUILD_NUMBER}"
+    }
+    stages {
+        stage('GIT') {
+            steps { checkout scm }
+        }
+        stage('Build') {
+            steps { dir('backend') { sh 'mvn -B clean compile' } }
+        }
+        stage('Tests') {
+            steps { dir('backend') { sh 'mvn -B verify' } }
+        }
+        stage('SonarQube') {
+            steps {
+                dir('backend') {
+                    withSonarQubeEnv('SonarQube') {
+                        sh 'mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.projectKey=gestion-projets'
+                    }
+                }
+            }
+        }
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+        stage('Package') {
+            steps { dir('backend') { sh 'mvn -B package -DskipTests' } }
+        }
+        stage('Docker Build') {
+            steps { sh 'docker compose build' }
+        }
+        stage('Docker Push') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'dockerhub', usernameVariable: 'U', passwordVariable: 'P')]) {
+                    sh 'echo "$P" | docker login -u "$U" --password-stdin'
+                    sh 'docker compose push backend frontend'
+                }
+            }
+        }
+        stage('Deploy') {
+            steps { sh 'docker compose up -d' }
+        }
+    }
+}
