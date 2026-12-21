@@ -6,8 +6,8 @@ pipeline {
     }
     environment {
         // A MODIFIER : compte DockerHub, nom et classe, en minuscules
-        DOCKER_USER    = 'votre-user'
-        APP_NAME       = 'nomprenom-classe-gestionprojets'
+        DOCKER_USER    = 'kobbi10'
+        APP_NAME       = 'yosrkobbi-4actuariat-gestionprojets'
         BACKEND_IMAGE  = "${DOCKER_USER}/${APP_NAME}:${BUILD_NUMBER}"
         FRONTEND_IMAGE = "${DOCKER_USER}/${APP_NAME}-frontend:${BUILD_NUMBER}"
     }
