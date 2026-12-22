@@ -52,7 +52,12 @@ pipeline {
             }
         }
         stage('Deploy') {
-            steps { sh 'docker compose up -d' }
+            steps {
+                sh "sed -E 's#(image: kobbi10/[^:]+):.*#\\1:${BUILD_NUMBER}#' k8s/app.yaml | kubectl apply -f -"
+                sh 'kubectl rollout status deployment/mysql --timeout=300s'
+                sh 'kubectl rollout status deployment/backend --timeout=300s'
+                sh 'kubectl rollout status deployment/frontend --timeout=300s'
+            }
         }
     }
 }
