@@ -60,4 +60,13 @@ pipeline {
             }
         }
     }
+    post {
+        always {
+            emailext(
+                to: 'yosrkobbi@gmail.com',
+                subject: "${env.JOB_NAME} #${env.BUILD_NUMBER} : ${currentBuild.currentResult}",
+                body: "Resultat : ${currentBuild.currentResult}\nDetails : ${env.BUILD_URL}"
+            )
+        }
+    }
 }
